@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unitree-layered-semantic-map"
+version = "1.0.0"
+description = "Open 9-layer semantic map JSON Schema, fail-closed geometric validator, and zero-dependency read-only HTML viewer."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [{name = "GUMA Robots Engineering", email = "opensource@lllrobots.com"}]
+
+[project.scripts]
+layered-map-cli = "layered_semantic_map.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

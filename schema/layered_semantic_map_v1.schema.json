@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/guma-robots/unitree-layered-semantic-map/schema/layered_semantic_map_v1.schema.json",
+  "title": "Open 9-Layer Semantic Map Specification (v1.0)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "map_id",
+    "coordinate_frame",
+    "bounds_m",
+    "layers"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "guma_layered_semantic_map/1.0"
+    },
+    "map_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coordinate_frame": {
+      "type": "string",
+      "enum": [
+        "ENU_RIGHT_HANDED_METERS"
+      ]
+    },
+    "bounds_m": {
+      "type": "object",
+      "required": [
+        "x_min",
+        "x_max",
+        "y_min",
+        "y_max"
+      ],
+      "properties": {
+        "x_min": {
+          "type": "number"
+        },
+        "x_max": {
+          "type": "number"
+        },
+        "y_min": {
+          "type": "number"
+        },
+        "y_max": {
+          "type": "number"
+        }
+      }
+    },
+    "layers": {
+      "type": "object",
+      "required": [
+        "L1_pointcloud_2d",
+        "L2_elevation_grid",
+        "L3_floorplan_alignment",
+        "L4_static_obstacles",
+        "L5_electronic_fences",
+        "L6_semantic_zones",
+        "L7_road_graph",
+        "L8_waypoints_docking",
+        "L9_task_annotations"
+      ],
+      "properties": {
+        "L1_pointcloud_2d": {
+          "type": "object",
+          "required": [
+            "resolution_m",
+            "points"
+          ],
+          "properties": {
+            "resolution_m": {
+              "type": "number"
+            },
+            "points": {
+              "type": "array"
+            }
+          }
+        },
+        "L2_elevation_grid": {
+          "type": "object",
+          "required": [
+            "resolution_m",
+            "flat_floor_z_m"
+          ],
+          "properties": {
+            "resolution_m": {
+              "type": "number"
+            },
+            "flat_floor_z_m": {
+              "type": "number"
+            }
+          }
+        },
+        "L3_floorplan_alignment": {
+          "type": "object",
+          "required": [
+            "origin_xy_m",
+            "yaw_rad",
+            "scale_m_per_px"
+          ],
+          "properties": {
+            "origin_xy_m": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            },
+            "yaw_rad": {
+              "type": "number"
+            },
+            "scale_m_per_px": {
+              "type": "number"
+            }
+          }
+        },
+        "L4_static_obstacles": {
+          "type": "object",
+          "required": [
+            "obstacles"
+          ],
+          "properties": {
+            "obstacles": {
+              "type": "array"
+            }
+          }
+        },
+        "L5_electronic_fences": {
+          "type": "object",
+          "required": [
+            "fences"
+          ],
+          "properties": {
+            "fences": {
+              "type": "array"
+            }
+          }
+        },
+        "L6_semantic_zones": {
+          "type": "object",
+          "required": [
+            "zones"
+          ],
+          "properties": {
+            "zones": {
+              "type": "array"
+            }
+          }
+        },
+        "L7_road_graph": {
+          "type": "object",
+          "required": [
+            "nodes",
+            "edges"
+          ],
+          "properties": {
+            "nodes": {
+              "type": "array"
+            },
+            "edges": {
+              "type": "array"
+            }
+          }
+        },
+        "L8_waypoints_docking": {
+          "type": "object",
+          "required": [
+            "waypoints"
+          ],
+          "properties": {
+            "waypoints": {
+              "type": "array"
+            }
+          }
+        },
+        "L9_task_annotations": {
+          "type": "object",
+          "required": [
+            "annotations"
+          ],
+          "properties": {
+            "annotations": {
+              "type": "array"
+            }
+          }
+        }
+      }
+    }
+  }
+}
