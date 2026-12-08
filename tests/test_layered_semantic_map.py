@@ -21,10 +21,21 @@ from layered_semantic_map.validator import (
     segment_intersects_or_near_polygon,
     validate_layered_map,
 )
+from layered_semantic_map.ros2_io import (
+    ROS2IOError,
+    export_nav2_keepout_mask,
+    load_pcd_ascii,
+    load_ros2_map_yaml_pgm,
+    parse_ros2_map_yaml,
+    read_pgm_bytes,
+)
 from layered_semantic_map.viewer_export import build_readonly_html_viewer, export_readonly_html_viewer
+from layered_semantic_map.web_editor import create_editor_server
 
 SAMPLE_PATH = Path(__file__).resolve().parents[1] / "examples" / "synthetic_showroom_map_v1.json"
 MULTIFLOOR_PATH = Path(__file__).resolve().parents[1] / "examples" / "synthetic_multifloor_facility_v11.json"
+ROS2_YAML_PATH = Path(__file__).resolve().parents[1] / "examples" / "ros2_office_map.yaml"
+PCD_PATH = Path(__file__).resolve().parents[1] / "examples" / "unitree_mid360_room.pcd"
 
 
 def _independent_seg_min_dist_to_rect(a, b, rx0, rx1, ry0, ry1, samples=200):
@@ -191,7 +202,7 @@ class TestLayeredSemanticMap(unittest.TestCase):
 
     # --- v1.1.0 Multi-floor schema & validator tests ---
     def test_20_version_and_multifloor_fixture_validate(self):
-        self.assertEqual(__version__, "1.1.0")
+        self.assertEqual(__version__, "2.0.0")
         rep = validate_layered_map(self.multifloor)
         self.assertTrue(rep["passed"], rep)
         self.assertEqual(rep["schema"], "guma_layered_map_audit/1.1.0")
@@ -870,6 +881,405 @@ class TestLayeredSemanticMap(unittest.TestCase):
             rep_b = validate_layered_map(self.multifloor)
             self.assertFalse(rep_b["passed"])
             self.assertTrue(any("Global geometry validation budget" in e for e in rep_b["errors"]), rep_b["errors"])
+
+    # --- v2.0.0 Real ROS 2 PGM/YAML, ASCII PCD, Nav2 KeepoutFilter & Live Web Editor E2E Tests ---
+    def test_64_import_real_ros2_pgm_yaml_fixture_and_cli(self):
+        doc = load_ros2_map_yaml_pgm(ROS2_YAML_PATH)
+        self.assertEqual(doc["bounds_m"], {"x_min": 0.0, "x_max": 12.0, "y_min": 0.0, "y_max": 8.0})
+        self.assertGreater(len(doc["layers"]["L1_pointcloud_2d"]["points"]), 500)
+        self.assertTrue(validate_layered_map(doc)["passed"])
+
+        with tempfile.TemporaryDirectory() as td:
+            out_j = Path(td) / "imported_ros2.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(["import-ros2", "--yaml", str(ROS2_YAML_PATH), "--out", str(out_j)])
+            self.assertEqual(rc, 0, buf.getvalue())
+            self.assertTrue(out_j.is_file())
+            parsed = loads_json_strict(out_j.read_text(encoding="utf-8"))
+            self.assertTrue(validate_layered_map(parsed)["passed"])
+
+    def test_65_import_real_ascii_pcd_z_slice_strips_floor_ceiling_and_cli(self):
+        doc = load_pcd_ascii(PCD_PATH, z_min=0.15, z_max=1.80, voxel_m=0.10)
+        pts = doc["layers"]["L1_pointcloud_2d"]["points"]
+        # Floor & ceiling interior points (e.g. (2.5, 2.5)) must be stripped; column at (5.0, 3.1) kept!
+        self.assertTrue(validate_layered_map(doc)["passed"])
+        self.assertFalse(any(abs(p[0] - 2.5) < 0.25 and abs(p[1] - 2.5) < 0.25 for p in pts))
+        self.assertTrue(any(4.5 <= p[0] <= 5.5 and 3.0 <= p[1] <= 4.0 for p in pts))
+
+        with tempfile.TemporaryDirectory() as td:
+            out_j = Path(td) / "imported_pcd.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(["import-pcd", "--pcd", str(PCD_PATH), "--out", str(out_j), "--z-min", "0.15", "--z-max", "1.80"])
+            self.assertEqual(rc, 0, buf.getvalue())
+            self.assertTrue(out_j.is_file())
+
+    def test_66_export_nav2_keepout_mask_pixel_accurate_ros2_yflip_and_follow_waypoints(self):
+        # Verify exact pixel-by-pixel Nav2 KeepoutFilter rasterization & ROS 2 Y-axis convention
+        with tempfile.TemporaryDirectory() as td:
+            out_dir = Path(td) / "nav2_out"
+            rt = plan_semantic_route(self.multifloor, "WP_F1_RECEPTION", "WP_F2_LAB_BENCH")
+            self.assertTrue(rt["passed"])
+            res = export_nav2_keepout_mask(self.multifloor, out_dir, floor_id="F1", resolution_m=0.10, route_doc=rt)
+            self.assertTrue(res["passed"])
+            self.assertGreater(res["keepout_pixels"], 0)
+
+            pgm_path = Path(res["outputs"]["keepout_mask_pgm"])
+            yaml_path = Path(res["outputs"]["keepout_mask_yaml"])
+            params_path = Path(res["outputs"]["nav2_keepout_filter_params_yaml"])
+            fw_path = Path(res["outputs"]["follow_waypoints_yaml"])
+            for p in (pgm_path, yaml_path, params_path, fw_path):
+                self.assertTrue(p.is_file(), p)
+
+            # Parse exported YAML + PGM back through our ROS 2 decoder and inspect exact world coordinates!
+            meta = parse_ros2_map_yaml(yaml_path)
+            w, h, maxval, pixels = read_pgm_bytes(pgm_path.read_bytes())
+            self.assertEqual(w, res["width_px"])
+            self.assertEqual(h, res["height_px"])
+            self.assertEqual(maxval, 255)
+            ox, oy, _ = meta["origin"]
+            r = meta["resolution"]
+
+            def sample_world_px(wx, wy):
+                col = int((wx - ox) / r)
+                iy = int((wy - oy) / r)
+                row = h - 1 - iy
+                return pixels[row * w + col]
+
+            # Point strictly inside F1 L5 electronic fence (centroid of first fence) MUST be 0 (lethal keepout)!
+            f0_poly = self.multifloor["floors"][0]["layers"]["L5_electronic_fences"]["fences"][0]["polygon"]
+            fcx = sum(v[0] for v in f0_poly) / len(f0_poly)
+            fcy = sum(v[1] for v in f0_poly) / len(f0_poly)
+            self.assertEqual(sample_world_px(fcx, fcy), 0)
+            # Point at WP_F1_RECEPTION (safe open space) MUST be 254 (free white)!
+            wp0 = self.multifloor["floors"][0]["layers"]["L8_waypoints_docking"]["waypoints"][0]
+            self.assertEqual(sample_world_px(wp0["x"], wp0["y"]), 254)
+
+            # Verify FollowWaypoints YAML & Nav2 params content
+            fw_txt = fw_path.read_text(encoding="utf-8")
+            self.assertIn('frame_id: "map"', fw_txt)
+            self.assertIn("orientation:", fw_txt)
+            params_txt = params_path.read_text(encoding="utf-8")
+            self.assertIn("nav2_costmap_2d::KeepoutFilter", params_txt)
+            self.assertIn("keepout_mask.yaml", params_txt)
+
+    def test_67_cli_export_nav2_and_include_obstacles_increases_keepout_pixels(self):
+        with tempfile.TemporaryDirectory() as td:
+            d1 = Path(td) / "fences_only"
+            d2 = Path(td) / "fences_plus_obs"
+            b1, b2 = io.StringIO(), io.StringIO()
+            with redirect_stdout(b1):
+                rc1 = cli_main(["export-nav2", "--map", str(SAMPLE_PATH), "--out-dir", str(d1), "--resolution", "0.1"])
+            with redirect_stdout(b2):
+                rc2 = cli_main(["export-nav2", "--map", str(SAMPLE_PATH), "--out-dir", str(d2), "--resolution", "0.1", "--include-obstacles"])
+            self.assertEqual(rc1, 0, b1.getvalue())
+            self.assertEqual(rc2, 0, b2.getvalue())
+            r1 = loads_json_strict(b1.getvalue())
+            r2 = loads_json_strict(b2.getvalue())
+            self.assertGreater(r2["keepout_pixels"], r1["keepout_pixels"])
+
+    def test_68_live_localhost_web_editor_end_to_end_draw_route_save_export_and_csrf(self):
+        import threading
+        import urllib.error
+        import urllib.request
+
+        with tempfile.TemporaryDirectory() as td:
+            # Copy ROS 2 YAML + PGM into temp dir and open directly in the Web Editor!
+            td_p = Path(td)
+            (td_p / "ros2_office_map.pgm").write_bytes((ROS2_YAML_PATH.parent / "ros2_office_map.pgm").read_bytes())
+            tmp_yaml = td_p / "ros2_office_map.yaml"
+            tmp_yaml.write_text(ROS2_YAML_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+            exp_dir = td_p / "nav2_out"
+
+            srv = create_editor_server(tmp_yaml, host="127.0.0.1", port=0, export_dir=exp_dir)
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            base = f"http://127.0.0.1:{port}"
+            try:
+                # 1. GET / returns interactive HTML5 Canvas editor
+                with opener.open(f"{base}/", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    html = r.read().decode("utf-8")
+                    self.assertIn("GUMA 9-Layer Map Studio", html)
+                    self.assertIn("Export Nav2 Keepout", html)
+
+                # 2. GET /api/map returns imported ROS 2 map doc
+                with opener.open(f"{base}/api/map", timeout=5) as r:
+                    mdata = json.loads(r.read().decode("utf-8"))
+                    self.assertTrue(mdata["passed"])
+                    doc = mdata["doc"]
+
+                # 3. POST /api/save WITHOUT CSRF token MUST be rejected 403 Forbidden!
+                req_no_tok = urllib.request.Request(
+                    f"{base}/api/save",
+                    data=json.dumps({"doc": doc}).encode("utf-8"),
+                    method="POST",
+                    headers={"Content-Type": "application/json"},
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx_err:
+                    opener.open(req_no_tok, timeout=5)
+                self.assertEqual(ctx_err.exception.code, 403)
+
+                # 4. Simulate user drawing an L5 Keepout Fence at x=3.5..4.2, y=2.5..5.5 (west room) + 2 L8 waypoints
+                # traversing THROUGH the imported partition doorway (x=5.8..6.0, open at y=3.0..5.0) around both fence & walls!
+                doc["layers"]["L5_electronic_fences"]["fences"].append({
+                    "id": "USER_DRAWN_KEEPOUT",
+                    "kind": "keepout",
+                    "polygon": [[3.5, 2.5], [4.2, 2.5], [4.2, 5.5], [3.5, 5.5]],
+                })
+                doc["layers"]["L8_waypoints_docking"]["waypoints"].extend([
+                    {"id": "WP_WEST", "x": 1.5, "y": 4.0, "yaw_rad": 0.0},
+                    {"id": "WP_EAST", "x": 10.0, "y": 4.0, "yaw_rad": 1.5708},
+                ])
+
+                hdrs = {"Content-Type": "application/json", "X-GUMA-Editor-Token": srv.csrf_token}
+
+                # 5. POST /api/route plans live collision-free A* route around USER_DRAWN_KEEPOUT AND imported L4 walls!
+                req_rt = urllib.request.Request(
+                    f"{base}/api/route",
+                    data=json.dumps({"doc": doc, "start": "WP_WEST", "goal": "WP_EAST", "robot_radius_m": 0.35}).encode("utf-8"),
+                    method="POST",
+                    headers=hdrs,
+                )
+                with opener.open(req_rt, timeout=10) as r:
+                    rt_data = json.loads(r.read().decode("utf-8"))
+                    self.assertTrue(rt_data["passed"], rt_data)
+                    self.assertTrue(rt_data["summary"]["safety_verified"])
+
+                # 6. POST /api/save persists semantic map JSON atomically
+                req_sv = urllib.request.Request(
+                    f"{base}/api/save",
+                    data=json.dumps({"doc": doc}).encode("utf-8"),
+                    method="POST",
+                    headers=hdrs,
+                )
+                with opener.open(req_sv, timeout=5) as r:
+                    sv_data = json.loads(r.read().decode("utf-8"))
+                    self.assertTrue(sv_data["passed"])
+                    self.assertTrue(Path(sv_data["save_path"]).is_file())
+
+                # 7. POST /api/export/nav2 exports Nav2 keepout_mask.pgm containing USER_DRAWN_KEEPOUT == 0!
+                req_ex = urllib.request.Request(
+                    f"{base}/api/export/nav2",
+                    data=json.dumps({"doc": doc, "resolution_m": 0.10, "route_doc": rt_data}).encode("utf-8"),
+                    method="POST",
+                    headers=hdrs,
+                )
+                with opener.open(req_ex, timeout=10) as r:
+                    ex_data = json.loads(r.read().decode("utf-8"))
+                    self.assertTrue(ex_data["passed"])
+                    w, h, _, px = read_pgm_bytes(Path(ex_data["outputs"]["keepout_mask_pgm"]).read_bytes())
+                    # Center of USER_DRAWN_KEEPOUT is (3.85, 4.0) -> col=38, iy=40, row=h-1-40 MUST be 0 (lethal)!
+                    self.assertEqual(px[(h - 1 - 40) * w + 38], 0)
+                    # Open space (1.5, 4.0) -> col=15, iy=40 MUST be 254 (free)!
+                    self.assertEqual(px[(h - 1 - 40) * w + 15], 254)
+                    # Verify final pose preserved explicit docking yaw_rad=1.5708 (sin(pi/4) ~= 0.7071)!
+                    fw_txt = Path(ex_data["outputs"]["follow_waypoints_yaml"]).read_text(encoding="utf-8")
+                    self.assertIn("z: 0.7071", fw_txt)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+                t.join(timeout=3)
+
+    def test_69_ros2_io_malformed_inputs_fail_closed(self):
+        with self.assertRaises(ROS2IOError):
+            read_pgm_bytes(b"P6\n2 2\n255\n000000000000")
+        with tempfile.TemporaryDirectory() as td:
+            bin_pcd = Path(td) / "bin.pcd"
+            bin_pcd.write_text("VERSION 0.7\nFIELDS x y z\nDATA binary\n1234", encoding="utf-8")
+            with self.assertRaises(ROS2IOError):
+                load_pcd_ascii(bin_pcd)
+            bad_yaml = Path(td) / "bad.yaml"
+            bad_yaml.write_text("image: x.pgm\nresolution: -0.05\norigin: [0,0,0]\n", encoding="utf-8")
+            with self.assertRaises(ROS2IOError):
+                parse_ros2_map_yaml(bad_yaml)
+
+    def test_70_v200_pass1_hardening_imported_walls_narrow_fence_dns_rebinding_and_js_syntax(self):
+        import re as _re
+        import shutil as _shutil
+        import subprocess as _sub
+        import threading
+        import urllib.error
+        import urllib.request
+
+        # 1. Imported ROS 2 walls become L4_static_obstacles so A* MUST route through doorway y=3..5, never across wall y=1!
+        ros_doc = load_ros2_map_yaml_pgm(ROS2_YAML_PATH)
+        self.assertGreater(len(ros_doc["layers"]["L4_static_obstacles"]["obstacles"]), 0)
+        rt = plan_semantic_route(ros_doc, (4.0, 1.5), (7.5, 1.5), robot_radius_m=0.30, grid_resolution_m=0.25)
+        self.assertTrue(rt["passed"], rt)
+        # Straight line from (4.0, 1.5) to (7.5, 1.5) is 3.5m; detouring through doorway y=3.0..5.0 must exceed 5.5m!
+        self.assertGreater(rt["summary"]["total_distance_m"], 5.5)
+
+        # 2. Narrow 2 cm fence at 10 cm resolution MUST NOT vanish (exact cell-box intersection)!
+        narrow = copy.deepcopy(self.sample)
+        narrow["layers"]["L5_electronic_fences"]["fences"] = [{
+            "id": "NARROW_2CM",
+            "kind": "keepout",
+            "polygon": [[2.01, 2.01], [2.03, 2.01], [2.03, 2.09], [2.01, 2.09]],
+        }]
+        with tempfile.TemporaryDirectory() as td:
+            res_n = export_nav2_keepout_mask(narrow, Path(td), resolution_m=0.10)
+            self.assertGreater(res_n["keepout_pixels"], 0)
+            params_txt = Path(res_n["outputs"]["nav2_keepout_filter_params_yaml"]).read_text(encoding="utf-8")
+            self.assertIn("global_costmap:", params_txt)
+            self.assertIn('filters: ["keepout_filter"]', params_txt)
+
+        # 3. Disconnected F1 -> F2 -> F1 route export for floor F1 MUST fail closed!
+        mod_mf = copy.deepcopy(self.multifloor)
+        mod_mf["floor_transitions"] = [
+            {
+                "id": "TR_EX_A", "kind": "elevator", "from_floor": "F1", "to_floor": "F2",
+                "from_xy": [4.5, 3.0], "to_xy": [4.5, 4.5], "bidirectional": True,
+                "traversal_cost_m": 0.5, "allowed_platforms": ["quadruped", "humanoid", "wheeled"],
+            },
+            {
+                "id": "TR_EX_B", "kind": "elevator", "from_floor": "F2", "to_floor": "F1",
+                "from_xy": [5.0, 4.5], "to_xy": [26.0, 3.0], "bidirectional": True,
+                "traversal_cost_m": 0.5, "allowed_platforms": ["quadruped", "humanoid", "wheeled"],
+            },
+        ]
+        rt_bounce = plan_semantic_route(mod_mf, "WP_F1_RECEPTION", "WP_F1_DOCK", robot_radius_m=0.35)
+        self.assertTrue(rt_bounce["passed"])
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ROS2IOError):
+                export_nav2_keepout_mask(mod_mf, Path(td), floor_id="F1", route_doc=rt_bounce)
+
+        # 4. P5 > maxval, unsupported YAML mode='raw', parent path escape, PCD POINTS mismatch, block YAML origin
+        with self.assertRaises(ROS2IOError):
+            read_pgm_bytes(b"P5\n2 1\n100\n\xff\x00")
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            raw_y = td_p / "raw.yaml"
+            raw_y.write_text("image: a.pgm\nmode: raw\nresolution: 0.05\norigin:\n  - 0.0\n  - 0.0\n  - 0.0\n", encoding="utf-8")
+            with self.assertRaises(ROS2IOError):
+                parse_ros2_map_yaml(raw_y)
+            blk_y = td_p / "blk.yaml"
+            blk_y.write_text("image: ../escape.pgm\nmode: trinary\nresolution: 0.05\norigin:\n  - 1.0\n  - 2.0\n  - 0.0\n", encoding="utf-8")
+            meta_blk = parse_ros2_map_yaml(blk_y)
+            self.assertEqual(meta_blk["origin"], [1.0, 2.0, 0.0])
+            with self.assertRaises(ROS2IOError):
+                load_ros2_map_yaml_pgm(blk_y)
+            bad_pcd = td_p / "bad_cnt.pcd"
+            bad_pcd.write_text("VERSION 0.7\nFIELDS x y z\nWIDTH 2\nHEIGHT 1\nPOINTS 2\nDATA ascii\n1 1 1\n", encoding="utf-8")
+            with self.assertRaises(ROS2IOError):
+                load_pcd_ascii(bad_pcd)
+
+        # 5. Non-loopback host rejected, DNS rebinding Host header rejected 403, and rendered JS passes node --check!
+        with self.assertRaises(ValueError):
+            create_editor_server(SAMPLE_PATH, host="0.0.0.0", port=0)
+        srv = create_editor_server(SAMPLE_PATH, host="127.0.0.1", port=0)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            # Verify rendered editor JS has ZERO syntax errors!
+            html = srv.editor_html.decode("utf-8")
+            m_js = _re.search(r"<script>\s*(.*?)\s*</script>", html, _re.S)
+            self.assertIsNotNone(m_js)
+            assert m_js is not None
+            js_code = m_js.group(1)
+            self.assertNotIn("FAILED:\n", js_code)
+            if _shutil.which("node"):
+                with tempfile.TemporaryDirectory() as td_js:
+                    js_file = Path(td_js) / "editor.js"
+                    js_file.write_text(js_code, encoding="utf-8")
+                    chk = _sub.run(["node", "--check", str(js_file)], capture_output=True, text=True, timeout=10)
+                    self.assertEqual(chk.returncode, 0, chk.stderr)
+
+            # DNS rebinding attempt with evil Host header MUST return 403!
+            req_rebind = urllib.request.Request(f"http://127.0.0.1:{port}/api/map", headers={"Host": "evil.attacker:80"})
+            with self.assertRaises(urllib.error.HTTPError) as ctx_rb:
+                opener.open(req_rebind, timeout=5)
+            self.assertEqual(ctx_rb.exception.code, 403)
+
+            # Array-valued start_floor returns structured 400 JSON instead of dropping connection
+            req_bad_sf = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/route",
+                data=json.dumps({"doc": self.sample, "start": "WP_WELCOME", "goal": "WP_DOCK_A", "start_floor": ["F1"]}).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json", "X-GUMA-Editor-Token": srv.csrf_token},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_sf:
+                opener.open(req_bad_sf, timeout=5)
+            self.assertEqual(ctx_sf.exception.code, 400)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join(timeout=3)
+
+    def test_71_v200_pass2_hardening_rotated_exterior_min_edge_cell_nonascii_csrf_and_pcd_types(self):
+        import threading
+        import urllib.error
+        import urllib.request
+        from layered_semantic_map.web_editor import SemanticMapEditorServer
+
+        # 1. Rotated 45-deg ROS 2 map seals exterior AABB triangles so (-3, 1) outside raster is NOT routable!
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            (td_p / "rot.pgm").write_text("P2\n10 10\n255\n" + (" ".join(["254"] * 10) + "\n") * 10, encoding="ascii")
+            (td_p / "rot.yaml").write_text(
+                "image: rot.pgm\nmode: trinary\nresolution: 0.5\norigin: [0.0, 0.0, 0.7853981633974483]\n",
+                encoding="utf-8",
+            )
+            rot_doc = load_ros2_map_yaml_pgm(td_p / "rot.yaml")
+            r_ext = plan_semantic_route(rot_doc, (-3.0, 1.0), (-2.0, 1.0), robot_radius_m=0.35)
+            self.assertFalse(r_ext["passed"])
+
+        # 2. Fence touching minimum X edge x=2.0 at res=0.125 MUST also mark column 15 (touching closed cell box)!
+        edge_doc = copy.deepcopy(self.sample)
+        edge_doc["layers"]["L5_electronic_fences"]["fences"] = [{
+            "id": "EDGE_TOUCH", "kind": "keepout",
+            "polygon": [[2.0, 2.0], [2.02, 2.0], [2.02, 2.5], [2.0, 2.5]],
+        }]
+        with tempfile.TemporaryDirectory() as td:
+            res_e = export_nav2_keepout_mask(edge_doc, Path(td), resolution_m=0.125)
+            w, h, _, px = read_pgm_bytes(Path(res_e["outputs"]["keepout_mask_pgm"]).read_bytes())
+            iy = int(2.25 / 0.125)
+            self.assertEqual(px[(h - 1 - iy) * w + 15], 0)
+            self.assertEqual(px[(h - 1 - iy) * w + 16], 0)
+
+        # 3. Malformed PCD with non-numeric intensity column rejected
+        with tempfile.TemporaryDirectory() as td:
+            bad_pcd = Path(td) / "bad_col.pcd"
+            bad_pcd.write_text(
+                "VERSION 0.7\nFIELDS x y z intensity\nSIZE 4 4 4 4\nTYPE F F F F\nCOUNT 1 1 1 1\nWIDTH 1\nHEIGHT 1\nPOINTS 1\nDATA ascii\n1.0 1.0 1.0 nope\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ROS2IOError):
+                load_pcd_ascii(bad_pcd)
+
+        # 4. Direct SemanticMapEditorServer non-loopback rejected + non-ASCII CSRF token returns clean 403
+        with self.assertRaises(ValueError):
+            SemanticMapEditorServer(
+                ("0.0.0.0", 0),
+                source_path=SAMPLE_PATH,
+                save_path=SAMPLE_PATH,
+                export_dir=SAMPLE_PATH.parent,
+                initial_doc=self.sample,
+            )
+        srv = create_editor_server(SAMPLE_PATH, host="127.0.0.1", port=0)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            req_na = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/validate",
+                data=json.dumps({"doc": self.sample}).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json", "X-GUMA-Editor-Token": "bad-\xe9-token"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx_na:
+                opener.open(req_na, timeout=5)
+            self.assertEqual(ctx_na.exception.code, 403)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            t.join(timeout=3)
 
 
 if __name__ == "__main__":

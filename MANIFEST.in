@@ -3,6 +3,6 @@ include README_zh.md
 include LICENSE
 include NOTICE
 include COMMERCIAL_LICENSE.md
-recursive-include examples *.json
+recursive-include examples *.json *.pgm *.yaml *.pcd
 recursive-include schema *.json
 recursive-include docs *.svg

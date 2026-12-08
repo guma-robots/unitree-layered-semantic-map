@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unitree-layered-semantic-map"
-version = "1.1.0"
-description = "9-layer multi-floor semantic maps, A* path planning, and offline HTML5 viewer for Unitree humanoid and quadruped workflows."
+version = "2.0.0"
+description = "Interactive 9-layer semantic map web editor, ROS 2 PGM/PCD importer, Nav2 KeepoutFilter exporter, and multi-floor A* router for Unitree workflows."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
