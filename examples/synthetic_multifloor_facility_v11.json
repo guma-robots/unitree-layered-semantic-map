@@ -1,0 +1,236 @@
+{
+  "schema_version": "guma_layered_semantic_map/1.1",
+  "map_id": "synthetic_multifloor_robotics_facility_v11",
+  "coordinate_frame": "ENU_RIGHT_HANDED_METERS",
+  "floors": [
+    {
+      "floor_id": "F1",
+      "name": "Ground Showroom & Docking",
+      "elevation_z_m": 0.0,
+      "bounds_m": {
+        "x_min": 0.0,
+        "x_max": 30.0,
+        "y_min": 0.0,
+        "y_max": 20.0
+      },
+      "layers": {
+        "L1_pointcloud_2d": {
+          "resolution_m": 0.05,
+          "points": [
+            [0.0, 0.0], [5.0, 0.0], [10.0, 0.0], [15.0, 0.0], [20.0, 0.0], [25.0, 0.0], [30.0, 0.0],
+            [0.0, 20.0], [5.0, 20.0], [10.0, 20.0], [15.0, 20.0], [20.0, 20.0], [25.0, 20.0], [30.0, 20.0],
+            [0.0, 5.0], [0.0, 10.0], [0.0, 15.0], [30.0, 5.0], [30.0, 10.0], [30.0, 15.0],
+            [12.0, 6.0], [18.0, 6.0], [18.0, 11.0], [12.0, 11.0]
+          ]
+        },
+        "L2_elevation_grid": {
+          "resolution_m": 0.25,
+          "flat_floor_z_m": 0.0
+        },
+        "L3_floorplan_alignment": {
+          "origin_xy_m": [0.0, 0.0],
+          "yaw_rad": 0.0,
+          "scale_m_per_px": 0.02
+        },
+        "L4_static_obstacles": {
+          "obstacles": [
+            {
+              "id": "wall_f1_mid",
+              "polygon": [[12.0, 6.0], [18.0, 6.0], [18.0, 11.0], [12.0, 11.0]]
+            },
+            {
+              "id": "pillar_f1_east",
+              "polygon": [[22.0, 10.0], [23.5, 10.0], [23.5, 11.5], [22.0, 11.5]]
+            }
+          ]
+        },
+        "L5_electronic_fences": {
+          "fences": [
+            {
+              "id": "fence_f1_high_voltage",
+              "kind": "keep_out",
+              "polygon": [[0.5, 15.0], [6.5, 15.0], [6.5, 19.5], [0.5, 19.5]]
+            },
+            {
+              "id": "fence_f1_glass_atrium",
+              "kind": "keep_out",
+              "polygon": [[12.0, 11.5], [18.0, 11.5], [18.0, 16.5], [12.0, 16.5]]
+            }
+          ]
+        },
+        "L6_semantic_zones": {
+          "zones": [
+            {
+              "id": "zone_f1_reception",
+              "label": "F1 Reception Lobby",
+              "polygon": [[1.0, 1.0], [7.5, 1.0], [7.5, 8.0], [1.0, 8.0]]
+            },
+            {
+              "id": "zone_f1_elevator_lobby",
+              "label": "F1 Elevator Core",
+              "polygon": [[7.5, 2.0], [11.0, 2.0], [11.0, 7.0], [7.5, 7.0]]
+            },
+            {
+              "id": "zone_f1_docking",
+              "label": "F1 Charging Bay",
+              "polygon": [[23.0, 1.0], [29.0, 1.0], [29.0, 7.5], [23.0, 7.5]]
+            }
+          ]
+        },
+        "L7_road_graph": {
+          "nodes": [
+            {"id": "N_F1_RECEPTION", "x": 3.0, "y": 3.0},
+            {"id": "N_F1_ELEV", "x": 9.0, "y": 4.5},
+            {"id": "N_F1_SOUTH_MID", "x": 19.5, "y": 3.5},
+            {"id": "N_F1_DOCK", "x": 27.0, "y": 3.0},
+            {"id": "N_F1_STAIRS", "x": 26.5, "y": 16.5}
+          ],
+          "edges": [
+            {"from": "N_F1_RECEPTION", "to": "N_F1_ELEV", "bidirectional": true},
+            {"from": "N_F1_ELEV", "to": "N_F1_SOUTH_MID", "bidirectional": true},
+            {"from": "N_F1_SOUTH_MID", "to": "N_F1_DOCK", "bidirectional": true},
+            {"from": "N_F1_DOCK", "to": "N_F1_STAIRS", "bidirectional": true}
+          ]
+        },
+        "L8_waypoints_docking": {
+          "waypoints": [
+            {"id": "WP_F1_RECEPTION", "x": 3.0, "y": 3.0, "yaw_rad": 0.0, "kind": "reception"},
+            {"id": "WP_F1_DOCK", "x": 27.0, "y": 3.0, "yaw_rad": 3.14, "kind": "dock"},
+            {"id": "WP_F1_NORTH_CORRIDOR", "x": 10.0, "y": 17.5, "yaw_rad": 0.0, "kind": "patrol"}
+          ]
+        },
+        "L9_task_annotations": {
+          "annotations": [
+            {"id": "ANN_F1_01", "target_waypoint": "WP_F1_RECEPTION", "note": "Synthetic F1 entry point"},
+            {"id": "ANN_F1_02", "target_waypoint": "WP_F1_DOCK", "note": "Synthetic F1 charger dock"}
+          ]
+        }
+      }
+    },
+    {
+      "floor_id": "F2",
+      "name": "Engineering Test Mezzanine",
+      "elevation_z_m": 4.2,
+      "bounds_m": {
+        "x_min": 0.0,
+        "x_max": 30.0,
+        "y_min": 0.0,
+        "y_max": 20.0
+      },
+      "layers": {
+        "L1_pointcloud_2d": {
+          "resolution_m": 0.05,
+          "points": [
+            [0.0, 0.0], [5.0, 0.0], [10.0, 0.0], [15.0, 0.0], [20.0, 0.0], [25.0, 0.0], [30.0, 0.0],
+            [0.0, 20.0], [5.0, 20.0], [10.0, 20.0], [15.0, 20.0], [20.0, 20.0], [25.0, 20.0], [30.0, 20.0],
+            [0.0, 5.0], [0.0, 10.0], [0.0, 15.0], [30.0, 5.0], [30.0, 10.0], [30.0, 15.0],
+            [10.0, 8.0], [16.0, 8.0], [16.0, 13.0], [10.0, 13.0]
+          ]
+        },
+        "L2_elevation_grid": {
+          "resolution_m": 0.25,
+          "flat_floor_z_m": 4.2
+        },
+        "L3_floorplan_alignment": {
+          "origin_xy_m": [0.0, 0.0],
+          "yaw_rad": 0.0,
+          "scale_m_per_px": 0.02
+        },
+        "L4_static_obstacles": {
+          "obstacles": [
+            {
+              "id": "rack_f2_center",
+              "polygon": [[10.0, 8.0], [16.0, 8.0], [16.0, 13.0], [10.0, 13.0]]
+            },
+            {
+              "id": "bench_f2_west",
+              "polygon": [[3.0, 12.0], [6.5, 12.0], [6.5, 16.0], [3.0, 16.0]]
+            }
+          ]
+        },
+        "L5_electronic_fences": {
+          "fences": [
+            {
+              "id": "fence_f2_balcony_drop",
+              "kind": "keep_out",
+              "polygon": [[0.5, 0.5], [29.5, 0.5], [29.5, 2.2], [0.5, 2.2]]
+            },
+            {
+              "id": "fence_f2_gantry_keepout",
+              "kind": "keep_out",
+              "polygon": [[20.0, 14.5], [28.5, 14.5], [28.5, 19.0], [20.0, 19.0]]
+            }
+          ]
+        },
+        "L6_semantic_zones": {
+          "zones": [
+            {
+              "id": "zone_f2_elevator_lobby",
+              "label": "F2 Elevator Landing",
+              "polygon": [[7.5, 3.0], [11.0, 3.0], [11.0, 7.0], [7.5, 7.0]]
+            },
+            {
+              "id": "zone_f2_sim2real_lab",
+              "label": "F2 Sim2Real Bench",
+              "polygon": [[21.0, 4.0], [28.5, 4.0], [28.5, 12.5], [21.0, 12.5]]
+            },
+            {
+              "id": "zone_f2_inspection_bay",
+              "label": "F2 Inspection Bay",
+              "polygon": [[6.0, 15.0], [14.0, 15.0], [14.0, 19.0], [6.0, 19.0]]
+            }
+          ]
+        },
+        "L7_road_graph": {
+          "nodes": [
+            {"id": "N_F2_ELEV", "x": 9.0, "y": 4.5},
+            {"id": "N_F2_CORRIDOR_E", "x": 19.0, "y": 5.5},
+            {"id": "N_F2_LAB", "x": 25.0, "y": 7.0},
+            {"id": "N_F2_STAIRS", "x": 26.5, "y": 10.5}
+          ],
+          "edges": [
+            {"from": "N_F2_ELEV", "to": "N_F2_CORRIDOR_E", "bidirectional": true},
+            {"from": "N_F2_CORRIDOR_E", "to": "N_F2_LAB", "bidirectional": true},
+            {"from": "N_F2_LAB", "to": "N_F2_STAIRS", "bidirectional": true}
+          ]
+        },
+        "L8_waypoints_docking": {
+          "waypoints": [
+            {"id": "WP_F2_ELEVATOR_LANDING", "x": 9.0, "y": 4.5, "yaw_rad": 0.0, "kind": "portal"},
+            {"id": "WP_F2_LAB_BENCH", "x": 25.0, "y": 7.0, "yaw_rad": 1.57, "kind": "lab"},
+            {"id": "WP_F2_INSPECTION_PAD", "x": 9.5, "y": 17.5, "yaw_rad": 0.0, "kind": "inspection"}
+          ]
+        },
+        "L9_task_annotations": {
+          "annotations": [
+            {"id": "ANN_F2_01", "target_waypoint": "WP_F2_LAB_BENCH", "note": "Synthetic F2 Sim2Real verification bench"}
+          ]
+        }
+      }
+    }
+  ],
+  "floor_transitions": [
+    {
+      "id": "TR_ELEV_CORE",
+      "kind": "elevator",
+      "from_floor": "F1",
+      "to_floor": "F2",
+      "from_xy": [9.0, 4.5],
+      "to_xy": [9.0, 4.5],
+      "bidirectional": true,
+      "traversal_cost_m": 8.0,
+      "allowed_platforms": ["quadruped", "humanoid", "wheeled"]
+    },
+    {
+      "id": "TR_STAIRS_EAST",
+      "kind": "stairs",
+      "from_floor": "F1",
+      "to_floor": "F2",
+      "from_xy": [26.5, 16.5],
+      "to_xy": [26.5, 10.5],
+      "bidirectional": true,
+      "traversal_cost_m": 5.0,
+      "allowed_platforms": ["quadruped", "humanoid"]
+    }
+  ]
+}

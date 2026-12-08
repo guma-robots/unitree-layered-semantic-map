@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/guma-robots/unitree-layered-semantic-map/schema/layered_semantic_map_v1_1.schema.json",
+  "title": "Open 9-Layer Semantic Map Specification (v1.1 Multi-Floor)",
+  "$defs": {
+    "xyPair": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number" }
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 128,
+      "items": { "$ref": "#/$defs/xyPair" }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "map_id",
+    "coordinate_frame",
+    "floors"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "guma_layered_semantic_map/1.1"
+    },
+    "map_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coordinate_frame": {
+      "type": "string",
+      "enum": [
+        "ENU_RIGHT_HANDED_METERS"
+      ]
+    },
+    "floors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "floor_id",
+          "elevation_z_m",
+          "bounds_m",
+          "layers"
+        ],
+        "properties": {
+          "floor_id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "elevation_z_m": { "type": "number" },
+          "bounds_m": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x_min", "x_max", "y_min", "y_max"],
+            "properties": {
+              "x_min": { "type": "number" },
+              "x_max": { "type": "number" },
+              "y_min": { "type": "number" },
+              "y_max": { "type": "number" }
+            }
+          },
+          "layers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "L1_pointcloud_2d",
+              "L2_elevation_grid",
+              "L3_floorplan_alignment",
+              "L4_static_obstacles",
+              "L5_electronic_fences",
+              "L6_semantic_zones",
+              "L7_road_graph",
+              "L8_waypoints_docking",
+              "L9_task_annotations"
+            ],
+            "properties": {
+              "L1_pointcloud_2d": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["resolution_m", "points"],
+                "properties": {
+                  "resolution_m": { "type": "number", "exclusiveMinimum": 0 },
+                  "points": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50000,
+                    "items": { "$ref": "#/$defs/xyPair" }
+                  }
+                }
+              },
+              "L2_elevation_grid": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["resolution_m", "flat_floor_z_m"],
+                "properties": {
+                  "resolution_m": { "type": "number", "exclusiveMinimum": 0 },
+                  "flat_floor_z_m": { "type": "number" }
+                }
+              },
+              "L3_floorplan_alignment": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["origin_xy_m", "yaw_rad", "scale_m_per_px"],
+                "properties": {
+                  "origin_xy_m": { "$ref": "#/$defs/xyPair" },
+                  "yaw_rad": { "type": "number" },
+                  "scale_m_per_px": { "type": "number", "exclusiveMinimum": 0 }
+                }
+              },
+              "L4_static_obstacles": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["obstacles"],
+                "properties": {
+                  "obstacles": {
+                    "type": "array",
+                    "maxItems": 256,
+                    "items": {
+                      "type": "object",
+                      "required": ["polygon"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "polygon": { "$ref": "#/$defs/polygon" }
+                      }
+                    }
+                  }
+                }
+              },
+              "L5_electronic_fences": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["fences"],
+                "properties": {
+                  "fences": {
+                    "type": "array",
+                    "maxItems": 256,
+                    "items": {
+                      "type": "object",
+                      "required": ["polygon"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "kind": { "type": "string" },
+                        "polygon": { "$ref": "#/$defs/polygon" }
+                      }
+                    }
+                  }
+                }
+              },
+              "L6_semantic_zones": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["zones"],
+                "properties": {
+                  "zones": {
+                    "type": "array",
+                    "maxItems": 256,
+                    "items": {
+                      "type": "object",
+                      "required": ["polygon"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "label": { "type": "string" },
+                        "polygon": { "$ref": "#/$defs/polygon" }
+                      }
+                    }
+                  }
+                }
+              },
+              "L7_road_graph": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["nodes", "edges"],
+                "properties": {
+                  "nodes": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "object",
+                      "required": ["id", "x", "y"],
+                      "properties": {
+                        "id": { "type": "string", "minLength": 1 },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" }
+                      }
+                    }
+                  },
+                  "edges": {
+                    "type": "array",
+                    "maxItems": 8000,
+                    "items": {
+                      "type": "object",
+                      "required": ["from", "to"],
+                      "properties": {
+                        "from": { "type": "string", "minLength": 1 },
+                        "to": { "type": "string", "minLength": 1 },
+                        "bidirectional": { "type": "boolean" }
+                      }
+                    }
+                  }
+                }
+              },
+              "L8_waypoints_docking": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["waypoints"],
+                "properties": {
+                  "waypoints": {
+                    "type": "array",
+                    "maxItems": 1000,
+                    "items": {
+                      "type": "object",
+                      "required": ["id", "x", "y"],
+                      "properties": {
+                        "id": { "type": "string", "minLength": 1 },
+                        "x": { "type": "number" },
+                        "y": { "type": "number" },
+                        "yaw_rad": { "type": "number" },
+                        "kind": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              },
+              "L9_task_annotations": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["annotations"],
+                "properties": {
+                  "annotations": {
+                    "type": "array",
+                    "maxItems": 2000,
+                    "items": {
+                      "type": "object",
+                      "required": ["target_waypoint"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "target_waypoint": { "type": "string", "minLength": 1 },
+                        "note": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "floor_transitions": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "from_floor",
+          "to_floor",
+          "from_xy",
+          "to_xy",
+          "bidirectional",
+          "traversal_cost_m"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["elevator", "stairs"] },
+          "from_floor": { "type": "string", "minLength": 1 },
+          "to_floor": { "type": "string", "minLength": 1 },
+          "from_xy": { "$ref": "#/$defs/xyPair" },
+          "to_xy": { "$ref": "#/$defs/xyPair" },
+          "bidirectional": { "type": "boolean" },
+          "traversal_cost_m": { "type": "number", "exclusiveMinimum": 0 },
+          "allowed_platforms": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "enum": ["quadruped", "humanoid", "wheeled"] }
+          }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "stairs" } } },
+            "then": {
+              "properties": {
+                "allowed_platforms": {
+                  "items": { "enum": ["quadruped", "humanoid"] }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
