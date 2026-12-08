@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square" alt="License"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"></a>
   <img src="https://img.shields.io/badge/Unitree-G1%20%7C%20H2--X%20%7C%20Go2%20%7C%20As2--W%20%7C%20B2-0F172A?style=flat-square" alt="Unitree Robots">
-  <a href="https://www.lllrobots.com/studio-demo/?lang=en&utm_source=github&utm_medium=readme&utm_campaign=unitree-layered-semantic-map"><img src="https://img.shields.io/badge/3D_Sandbox-Try_Free_Online-16A34A?style=flat-square" alt="3D Sandbox"></a>
+  <img src="https://img.shields.io/badge/Schema-9--Layer_v1.1-16A34A?style=flat-square" alt="9-Layer Schema v1.1">
   <a href="https://github.com/guma-robots/guma-unitree-devkit"><img src="https://img.shields.io/badge/Toolkit-All--in--One_CLI-7C3AED?style=flat-square" alt="GUMA Unitree Toolkit"></a>
 </p>
 
@@ -26,7 +26,7 @@
   <a href="#-quickstart-30-seconds"><strong>Quickstart</strong></a> ·
   <a href="#-9-layer-semantic-map--multi-floor-a"><strong>9-Layer Map &amp; A*</strong></a> ·
   <a href="#-system-architecture"><strong>Architecture</strong></a> ·
-  <a href="#-guma-robots-studio-turnkey-fleet-deployment"><strong>GUMA Robots Studio</strong></a>
+  <a href="#-hardware--data-safety-note"><strong>Safety</strong></a>
 </p>
 
 </div>
@@ -122,21 +122,6 @@ Every floor follows a clean **9-layer JSON format (`v1.0` single-floor & `v1.1` 
 
 ---
 
-## 🚀 GUMA Robots Studio (Turnkey Fleet Deployment)
-
-<p align="center">
-  <img src="https://www.lllrobots.com/assets/github-media/studio_ui_showcase.png" width="100%" alt="GUMA Robots Studio and GUMA Motion Studio Interface">
-</p>
-
-Need multi-robot live dispatching, Point-LIO map authoring, or genuine Unitree complete robots?
-
-- **Try the Zero-Login 3D Sandbox**: [GUMA Robots Studio 3D Demo](https://www.lllrobots.com/studio-demo/?lang=en&utm_source=github&utm_medium=readme&utm_campaign=unitree-layered-semantic-map)
-- **Complete-Robot Quotes (Written Quote Within 1 Business Day, EXW / FOB / DDP)**: [Request a Quote](https://www.lllrobots.com/en/contact.html?source=g1-edu&utm_source=github&utm_medium=readme&utm_campaign=unitree-layered-semantic-map#rfq-form)
-- **Shanghai Experience Center**: [Book a Live Demo](https://www.lllrobots.com/en/shanghai-showroom.html?utm_source=github&utm_medium=readme&utm_campaign=unitree-layered-semantic-map) (1F, Bldg 3, Zone B, Lane 188 Yizhou Rd, Shanghai)
-- **Direct Desk**: WhatsApp [+86 199 0379 9558](https://wa.me/8619903799558?text=Hi%20GUMA%20Robots%2C%20I%20found%20unitree-layered-semantic-map%20on%20GitHub%20and%20would%20like%20a%20GUMA%20Robots%20Studio%20demo%20and%20Unitree%20quote.) · Hotline `+86 400-160-6010`
-
----
-
 ## ⚠️ Hardware & Data Safety Note
 
 - Route verification (`safety_verified: true`) checks offline 2D robot-footprint clearance against declared `L4`/`L5` polygons, floor bounds, and transition rules — it does not model 3D headroom, stair riser slopes, elevator door interlocks, or live dynamic obstacles. Always run onboard localization, live obstacle avoidance, and an independent hardware E-stop during physical deployment.
@@ -159,6 +144,7 @@ PYTHONPATH=src python3 -IB -W error -m unittest discover -s tests -v
 
 </details>
 
-## License
+## License & Maintainers
 
-Licensed under the **Apache License 2.0** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)). Optional commercial software and complete-robot bundle terms are described in [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md).
+Licensed under the **Apache License 2.0** ([`LICENSE`](LICENSE), [`NOTICE`](NOTICE)).  
+Maintained by [GUMA Robots](https://www.lllrobots.com/) — commercial fleet & motion tools: GUMA Robots Studio & GUMA Motion Studio (optional commercial terms in [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md)).
