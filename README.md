@@ -152,7 +152,7 @@ PYTHONPATH=src python3 -IB -W error -m unittest discover -s tests -v
 ```
 
 - **JSON Schemas**: [`schema/layered_semantic_map_v1.schema.json`](schema/layered_semantic_map_v1.schema.json) and [`schema/layered_semantic_map_v1_1.schema.json`](schema/layered_semantic_map_v1_1.schema.json).
-- **Related Ecosystem**: See the all-in-one [**GUMA Unitree Toolkit (`guma-unitree-devkit`)**](https://github.com/guma-robots/guma-unitree-devkit) and [**Quadruped Inspection Mission (`unitree-quadruped-inspection-mission`)**](https://github.com/guma-robots/unitree-quadruped-inspection-mission).
+- **Related Repositories**: See the all-in-one [**GUMA Unitree Toolkit (`guma-unitree-devkit`)**](https://github.com/guma-robots/guma-unitree-devkit) and [**Quadruped Inspection Mission (`unitree-quadruped-inspection-mission`)**](https://github.com/guma-robots/unitree-quadruped-inspection-mission).
 
 </details>
 
