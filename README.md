@@ -1,7 +1,14 @@
 <!-- JIFUBAO_TOP_DESK:START -->
-> **Overseas New Unitree / Event Rental (EXW-DDP, custom quote · `400-160-6010`)**: [**Wholesale Quote**](https://www.lllrobots.com/en/wholesale-quote.html?utm_source=github&utm_medium=readme_top15&utm_campaign=unitree-layered-semantic-map) | [**Event Rental**](https://www.lllrobots.com/en/services/robot-rental.html?utm_source=github&utm_medium=readme_top15&utm_campaign=unitree-layered-semantic-map) *(H1-2/H2/H2-X for research & static display only; stage choreography uses G1/R1)*
-> **48-Pt Inspected Used Unitree Export (`400-110-1606`)**: [**JiFuBao (`robotandpet.com`)**](https://robotandpet.com/guides/brand-unitree.html?utm_source=github&utm_medium=readme_top15&utm_campaign=unitree-layered-semantic-map) — live Shanghai bench-test video & battery health logs
-> **Custom Enterprise Dev & Shanghai Tech Tour**: [**Showroom 3D Semantic Nav & Tour Guide Dev**](https://www.lllrobots.com/studio.html?utm_source=github&utm_medium=readme_top15&utm_campaign=unitree-layered-semantic-map) | [**Book Shanghai Showroom / Overseas Tech Tour**](https://www.lllrobots.com/en/shanghai-showroom.html?utm_source=github&utm_medium=readme_top15&utm_campaign=unitree-layered-semantic-map)
+> **Direct Hardware & Engineering Desk**: WhatsApp [**`+86 199 0379 9558`**](https://wa.me/8619903799558) | [**Direct Quote & Email Desk**](https://www.lllrobots.com/en/contact.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | CN `400-160-6010` / Used `400-110-1606`
+> **New Unitree Export & Event Rental (EXW-DDP, custom quote)**: [**goomrobot.com Wholesale Quote**](https://goomrobot.com/en/wholesale-quote.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | [**Event Rental**](https://goomrobot.com/en/services/robot-rental.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) *(H1-2/H2/H2-X research & static display only; stage choreography uses G1/R1)*
+> **48-Pt Inspected Used Unitree Export**: [**JiFuBao (`robotandpet.com`) 48-Pt Video Inspection**](https://robotandpet.com/en/guides/48-point-video-inspection.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | [**Unitree Stock Guide**](https://robotandpet.com/guides/brand-unitree.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map)
+> **Custom Dev & Shanghai Showroom**: [**3D Semantic Map & Showroom Nav Dev**](https://www.lllrobots.com/studio.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | [**Book Shanghai Showroom Visit**](https://www.lllrobots.com/en/shanghai-showroom.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map)
+
+| Quick Spec | Verified Engineering Scope |
+|---|---|
+| **Target Hardware** | Unitree G1 / Go2 / B2 *(Go2 AIR/PRO lack low-level SDK2; B2/B2-W standard IP67 != B2-Ex)* |
+| **Core Stack** | JSON L0-L6 hierarchy + Nav2 YAML export |
+| **Local Verification** | `python3 -m unittest discover -s tests` |
 <!-- JIFUBAO_TOP_DESK:END -->
 
 <div align="center">
