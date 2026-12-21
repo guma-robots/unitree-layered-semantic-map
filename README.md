@@ -1,14 +1,13 @@
 <!-- JIFUBAO_TOP_DESK:START -->
-> **Direct Hardware & Engineering Desk**: WhatsApp [**`+86 199 0379 9558`**](https://wa.me/8619903799558) | [**Direct Quote & Email Desk**](https://www.lllrobots.com/en/contact.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | CN `400-160-6010` / Used `400-110-1606`
-> **New Unitree Export & Event Rental (EXW-DDP, custom quote)**: [**goomrobot.com Wholesale Quote**](https://goomrobot.com/en/wholesale-quote.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | [**Event Rental**](https://goomrobot.com/en/services/robot-rental.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) *(H1-2/H2/H2-X research & static display only; stage choreography uses G1/R1)*
-> **48-Pt Inspected Used Unitree Export**: [**JiFuBao (`robotandpet.com`) 48-Pt Video Inspection**](https://robotandpet.com/en/guides/48-point-video-inspection.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | [**Unitree Stock Guide**](https://robotandpet.com/guides/brand-unitree.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map)
-> **Custom Dev & Shanghai Showroom**: [**3D Semantic Map & Showroom Nav Dev**](https://www.lllrobots.com/studio.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map) | [**Book Shanghai Showroom Visit**](https://www.lllrobots.com/en/shanghai-showroom.html?utm_source=github&utm_medium=readme_top_r62&utm_campaign=unitree-layered-semantic-map)
+> **Engineer & Buyer Direct Desk**: WhatsApp [**`+86 199 0379 9558`**](https://wa.me/8619903799558) | [**3-Field Quote & Email Desk**](https://www.lllrobots.com/en/contact.html?utm_source=github&utm_medium=readme_top&utm_campaign=unitree-layered-semantic-map) | CN `400-160-6010` / Pre-Owned `400-110-1606`
+> **New Unitree Export & Custom Dev**: [**goomrobot.com Wholesale Quote (EXW-DDP)**](https://goomrobot.com/en/wholesale-quote.html?utm_source=github&utm_medium=readme_top&utm_campaign=unitree-layered-semantic-map) | [**Robots Studio 9-Layer Map & Nav2**](https://goomrobot.com/en/studio.html?utm_source=github&utm_medium=readme_top&utm_campaign=unitree-layered-semantic-map) | [**Shanghai Showroom**](https://www.lllrobots.com/en/shanghai-showroom.html?utm_source=github&utm_medium=readme_top&utm_campaign=unitree-layered-semantic-map)
+> **48-Pt Checked Pre-Owned Unitree**: [**JiFuBao (`robotandpet.com`) 48-Pt Video Inspection**](https://robotandpet.com/en/guides/48-point-video-inspection.html?utm_source=github&utm_medium=readme_top&utm_campaign=unitree-layered-semantic-map) | [**Used Valuation Guide**](https://robotandpet.com/en/guides/used-unitree-g1-go2-b2-valuation.html?utm_source=github&utm_medium=readme_top&utm_campaign=unitree-layered-semantic-map)
+> **Hardware Boundaries**: Stage choreography runs on **G1 / R1** only (`H1-2 / H2 / H2-X` are research & static display only); standard `B2 / B2-W / Go2-W` are `IP67` weatherproof only (`!= B2-Ex`, Zone 1/2 needs certified `B2-Ex`); `Go2 AIR / PRO` lack low-level `unitree_sdk2` (use `Go2 EDU`).
 
-| Quick Spec | Verified Engineering Scope |
+| Quick Spec | Verified Scope |
 |---|---|
-| **Target Hardware** | Unitree G1 / Go2 / B2 *(Go2 AIR/PRO lack low-level SDK2; B2/B2-W standard IP67 != B2-Ex)* |
-| **Core Stack** | JSON L0-L6 hierarchy + Nav2 YAML export |
-| **Local Verification** | `python3 -m unittest discover -s tests` |
+| **Stack** | ROS 2 Nav2, 9-Layer Semantic Map, 3D LiDAR, Python 3.10+ |
+| **Local Check** | `python3 -m unittest discover -s tests` |
 <!-- JIFUBAO_TOP_DESK:END -->
 
 <div align="center">
